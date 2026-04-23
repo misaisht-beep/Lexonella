@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lexonella</title>
+    <link rel="icon" type="image/png" href="assets/default-logo.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+    /* ── Todo & Timer widget ──────────────────────────────────────────── */
+    .todo-header-actions { display: flex; align-items: center; gap: 8px; }
+    .todo-count-badge {
+        font-size: 11px; font-weight: 600; padding: 2px 10px;
+        border-radius: 20px; background: var(--color-text-tertiary);
+        color: #fff; letter-spacing: .3px; transition: background .3s;
+    }
+    .todo-layout {
+        display: grid;
+        grid-template-columns: 1fr 220px;
+        gap: 20px;
+        align-items: start;
+    }
+    @media (max-width: 900px) {
+        .todo-layout { grid-template-columns: 1fr; }
+    }
+
+    /* ── Add row ────────────────────────────────── */
+    .todo-add-row {
+        display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px;
+    }
+    .todo-input {
+        width: 100%; padding: 8px 12px; border-radius: 8px;
+        border: 1px solid var(--color-border); background: var(--color-bg);
+        color: var(--color-text); font-family: inherit; font-size: 13px;
+        outline: none; box-sizing: border-box;
+        transition: border-color .2s;
+    }
+    .todo-input:focus { border-color: var(--color-accent, #4f8ef7); }
+    .todo-add-options {
+        display: flex; gap: 8px; align-items: center;
+    }
+    .todo-priority-select {
+        padding: 6px 10px; border-radius: 7px; font-size: 12px;
+        border: 1px solid var(--color-border); background: var(--color-bg);
+        color: var(--color-text); font-family: inherit; cursor: pointer;
+        outline: none;
+    }
+    .todo-timer-input {
+        width: 70px; padding: 6px 10px; border-radius: 7px; font-size: 12px;
+        border: 1px solid var(--color-border); background: var(--color-bg);
+        color: var(--color-text); font-family: inherit; outline: none;
+        box-sizing: border-box;
+    }
+    .todo-timer-input::placeholder { opacity: .5; }
+    .todo-add-btn { flex-shrink: 0; }
+
+    /* ── Filters ─────────────────────────────────── */
+    .todo-filters { display: flex; gap: 6px; margin-bottom: 10px; }
+    .todo-filter-btn {
+        padding: 3px 12px; border-radius: 20px; border: 1px solid var(--color-border);
+        background: transparent; color: var(--color-text-secondary);
+        font-size: 11px; cursor: pointer; font-family: inherit;
+        transition: background .15s, color .15s, border-color .15s;
+    }
+    .todo-filter-btn.active, .todo-filter-btn:hover {
+        background: var(--color-accent, #4f8ef7); color: #fff;
+        border-color: var(--color-accent, #4f8ef7);
+    }
+
+    /* ── Task list ───────────────────────────────── */
+    .todo-list { display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow-y: auto; }
+    .todo-empty { color: var(--color-text-tertiary); font-size: 13px; text-align: center; padding: 24px 0; }
+    .todo-item {
+        display: flex; align-items: center; gap: 8px; padding: 9px 12px;
+        border-radius: 9px; background: var(--color-bg);
+        border: 1px solid var(--color-border);
+        transition: border-color .2s, opacity .2s;
+        animation: todoSlideIn .18s ease;
+    }
+    @keyframes todoSlideIn {
+        from { opacity: 0; transform: translateY(-6px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+    .todo-item.done { opacity: .45; }
+    .todo-item.timer-active { border-color: var(--color-accent, #4f8ef7); }
+    .todo-item:hover { border-color: var(--color-accent, #4f8ef7); }
+
+    .todo-check-btn {
+        width: 18px; height: 18px; border-radius: 5px; border: 2px solid var(--color-border);
+        background: transparent; color: #fff; font-size: 11px; cursor: pointer;
+        flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+        transition: background .15s, border-color .15s;
+    }
+    .todo-check-btn.checked { background: #2ecc71; border-color: #2ecc71; }
+    .todo-check-btn:hover { border-color: #2ecc71; }
+
+    .todo-priority-icon { font-size: 10px; flex-shrink: 0; }
+    .todo-priority-icon.priority-high { color: #e74c3c; }
+    .todo-priority-icon.priority-normal { color: var(--color-text-tertiary); }
+    .todo-priority-icon.priority-low { color: var(--color-text-tertiary); opacity: .5; }
+
+    .todo-text { flex: 1; font-size: 13px; line-height: 1.4; word-break: break-word; }
+    .todo-item.done .todo-text { text-decoration: line-through; }
+
+    .todo-timer-badge {
+        font-size: 10px; padding: 2px 6px; border-radius: 10px; flex-shrink: 0;
+        background: rgba(79,142,247,.15); color: #4f8ef7; font-weight: 600;
+        font-family: 'DM Mono', monospace;
+    }
+
+    .todo-start-timer-btn {
+        width: 24px; height: 24px; border-radius: 6px; border: 1px solid var(--color-border);
+        background: transparent; color: var(--color-text-secondary); font-size: 10px;
+        cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+        transition: background .15s, color .15s;
+    }
+    .todo-start-timer-btn:hover, .todo-start-timer-btn.running {
+        background: var(--color-accent, #4f8ef7); color: #fff; border-color: var(--color-accent, #4f8ef7);
+    }
+
+    .todo-delete-btn {
+        width: 22px; height: 22px; border-radius: 5px; border: none;
+        background: transparent; color: var(--color-text-tertiary); font-size: 11px;
+        cursor: pointer; flex-shrink: 0; opacity: 0; transition: opacity .15s, color .15s;
+    }
+    .todo-item:hover .todo-delete-btn { opacity: 1; }
+    .todo-delete-btn:hover { color: #e74c3c; }
+
+    /* ── Timer card ──────────────────────────────── */
+    .timer-display-card {
+        background: var(--color-bg); border: 1px solid var(--color-border);
+        border-radius: 14px; padding: 18px 16px 14px;
+        display: flex; flex-direction: column; align-items: center; gap: 10px;
+        transition: border-color .3s, box-shadow .3s;
+    }
+    .timer-display-card.timer-finished {
+        border-color: #2ecc71;
+        box-shadow: 0 0 20px rgba(46,204,113,.3);
+        animation: timerPulse .6s ease 4;
+    }
+    @keyframes timerPulse {
+        0%,100% { box-shadow: 0 0 12px rgba(46,204,113,.2); }
+        50%      { box-shadow: 0 0 28px rgba(46,204,113,.55); }
+    }
+    .timer-label {
+        font-size: 11px; font-weight: 600; letter-spacing: .4px;
+        color: var(--color-text-secondary); text-align: center;
+        max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .timer-ring-wrap {
+        position: relative; width: 110px; height: 110px; flex-shrink: 0;
+    }
+    .timer-ring { width: 100%; height: 100%; }
+    .timer-ring-bg {
+        fill: none; stroke: var(--color-border); stroke-width: 6;
+    }
+    .timer-ring-progress {
+        fill: none; stroke: #2ecc71; stroke-width: 6;
+        stroke-linecap: round;
+        transition: stroke-dashoffset .9s linear, stroke .4s;
+    }
+    .timer-time {
+        position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+        font-family: 'DM Mono', monospace; font-size: 22px; font-weight: 500;
+        color: var(--color-text); letter-spacing: 1px;
+    }
+    .timer-controls { display: flex; gap: 10px; }
+    .timer-ctrl-btn {
+        width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--color-border);
+        background: transparent; color: var(--color-text-secondary); font-size: 13px;
+        cursor: pointer; transition: background .15s, color .15s, border-color .15s;
+        display: flex; align-items: center; justify-content: center;
+    }
+    .timer-ctrl-btn:not(:disabled):hover {
+        background: var(--color-accent, #4f8ef7); color: #fff;
+        border-color: var(--color-accent, #4f8ef7);
+    }
+    .timer-ctrl-btn:disabled { opacity: .3; cursor: not-allowed; }
+    .timer-ctrl-stop:not(:disabled):hover { background: #e74c3c; border-color: #e74c3c; }
+    .timer-status {
+        font-size: 10px; color: var(--color-text-tertiary);
+        letter-spacing: .3px; text-align: center;
+    }
+    </style>
+    <link rel="stylesheet" href="assets/style.css" />
+    <link rel="stylesheet" href="assets/print.css" media="print" />
+    <link rel="stylesheet" href="assets/enhancements.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+</head>
+<body>
+    <div class="app">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="logo">
+                <div class="logo-title">Lexonella</div>
+                <div class="logo-sub">Lab Management</div>
+            </div>
+            <div class="nav">
+                <div class="nav-section">Dashboard</div>
+                <div class="nav-item active" data-id="nav-dashboard">
+                    <div class="nav-dot"></div>
+                    <span>Overview</span>
+                </div>
+                <div class="nav-section">Tracking</div>
+                <div class="nav-item" data-id="nav-samples">
+                    <div class="nav-dot"></div>
+                    <span>Samples</span>
+                </div>
+                <div class="nav-item" data-id="nav-isolates">
+                    <div class="nav-dot"></div>
+                    <span>Isolates</span>
+                </div>
+                <div class="nav-section">Reports</div>
+                <div class="nav-item" data-id="nav-reports">
+                    <div class="nav-dot"></div>
+                    <span>Generate</span>
+                </div>
+                <div class="nav-section">Research</div>
+                <div class="nav-item" data-id="nav-experiments">
+                    <div class="nav-dot"></div>
+                    <span>Experiments</span>
+                </div>
+                <div class="nav-item" data-id="nav-protocols">
+                    <div class="nav-dot"></div>
+                    <span>Protocols</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main">
+            <!-- Topbar -->
+            <div class="topbar">
+                <div class="topbar-title" id="topbar-title">Dashboard</div>
+                <div class="topbar-actions">
+                    <input class="search-input" type="text" placeholder="Search..." id="search-box" />
+                    <button class="btn btn-primary" id="add-btn">+ Add</button>
+                </div>
+            </div>
+
+            <!-- Content Area -->
+            <div class="content">
+                <!-- Stats Row (dynamic per panel) -->
+                <div class="stats-row" id="stats-row">
+                    <!-- Stats cards will be injected here -->
+                </div>
+
+                <!-- Dashboard Panel -->
+                <div class="panel active" id="panel-dashboard">
+                    <div class="section">
+                        <div class="section-head">
+                            <div class="section-title">Dashboard Overview</div>
+                        </div>
+                        <div class="dashboard-grid">
+                            <!-- Will be populated by JavaScript -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Samples Panel -->
+                <div class="panel" id="panel-samples">
+                    <div class="section">
+                        <div class="section-head">
+                            <div class="section-title">Sample Registry</div>
+                        </div>
+                        <div class="table-container">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th style="width:120px;">Sample ID</th>
+                                        <th style="width:120px;">Subject</th>
+                                        <th>Type</th>
+                                        <th>Location</th>
+                                        <th>Collected</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="samples-tbody">
+                                    <!-- Loading skeleton -->
+                                    <tr class="skeleton-row"><td colspan="6"><div class="skeleton"></div></td></tr>
+                                    <tr class="skeleton-row"><td colspan="6"><div class="skeleton"></div></td></tr>
+                                    <tr class="skeleton-row"><td colspan="6"><div class="skeleton"></div></td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Isolates Panel -->
+                <div class="panel" id="panel-isolates">
+                    <div class="section">
+                        <div class="section-head">
+                            <div class="section-title">Isolate Registry</div>
+                        </div>
+                        <div class="table-container">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th style="width:100px;">Isolate ID</th>
+                                        <th style="width:100px;">Barcode</th>
+                                        <th style="width:100px;">Sample ID</th>
+                                        <th>Organism</th>
+                                        <th>BSL</th>
+                                        <th>Passage</th>
+                                        <th>Storage</th>
+                                        <th>Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="isolates-tbody">
+                                    <!-- Loading skeleton -->
+                                    <tr class="skeleton-row"><td colspan="8"><div class="skeleton"></div></td></tr>
+                                    <tr class="skeleton-row"><td colspan="8"><div class="skeleton"></div></td></tr>
+                                    <tr class="skeleton-row"><td colspan="8"><div class="skeleton"></div></td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Experiments Panel -->
+                <div class="panel" id="panel-experiments">
+                    <div class="section">
+                        <div class="section-head">
+                            <div class="section-title">Experiment Log</div>
+                        </div>
+                        <div class="table-container">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Run Type</th>
+                                        <th>Platform</th>
+                                        <th>Operator</th>
+                                        <th>Run Date</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="experiments-tbody">
+                                    <!-- Loading skeleton -->
+                                    <tr class="skeleton-row"><td colspan="6"><div class="skeleton"></div></td></tr>
+                                    <tr class="skeleton-row"><td colspan="6"><div class="skeleton"></div></td></tr>
+                                    <tr class="skeleton-row"><td colspan="6"><div class="skeleton"></div></td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reports Panel -->
+                <div class="panel" id="panel-reports">
+                    <div class="section">
+                        <div class="section-head">
+                            <div class="section-title">Generate Reports</div>
+                        </div>
+                        <div class="reports-grid">
+                            <div class="report-card">
+                                <div class="report-card-icon">📊</div>
+                                <div class="report-card-title">Dashboard Summary</div>
+                                <div class="report-card-description">
+                                    Comprehensive overview of lab activity, metrics, and trends
+                                </div>
+                                <div class="report-card-actions">
+                                    <button class="btn" data-report-type="dashboard-pdf">PDF</button>
+                                    <button class="btn" data-report-type="dashboard-csv">CSV</button>
+                                </div>
+                            </div>
+                            <div class="report-card">
+                                <div class="report-card-icon">🧪</div>
+                                <div class="report-card-title">Sample Registry</div>
+                                <div class="report-card-description">
+                                    Complete list of all samples with collection details
+                                </div>
+                                <div class="report-card-actions">
+                                    <button class="btn" data-report-type="samples-pdf">PDF</button>
+                                    <button class="btn" data-report-type="samples-csv">CSV</button>
+                                </div>
+                            </div>
+                            <div class="report-card">
+                                <div class="report-card-icon">🦠</div>
+                                <div class="report-card-title">Isolate Registry</div>
+                                <div class="report-card-description">
+                                    Detailed isolate information including BSL levels and organism data
+                                </div>
+                                <div class="report-card-actions">
+                                    <button class="btn" data-report-type="isolates-pdf">PDF</button>
+                                    <button class="btn" data-report-type="isolates-csv">CSV</button>
+                                </div>
+                            </div>
+                            <div class="report-card">
+                                <div class="report-card-icon">🔬</div>
+                                <div class="report-card-title">Experiment Log</div>
+                                <div class="report-card-description">
+                                    All experiment runs with platform, operator, and status information
+                                </div>
+                                <div class="report-card-actions">
+                                    <button class="btn" data-report-type="experiments-pdf">PDF</button>
+                                    <button class="btn" data-report-type="experiments-csv">CSV</button>
+                                </div>
+                            </div>
+                            <div class="report-card">
+                                <div class="report-card-icon">📋</div>
+                                <div class="report-card-title">BSL Compliance</div>
+                                <div class="report-card-description">
+                                    Biosafety level audit report and compliance checklist
+                                </div>
+                                <div class="report-card-actions">
+                                    <button class="btn" data-report-type="bsl-pdf">PDF</button>
+                                    <button class="btn" data-report-type="bsl-csv">CSV</button>
+                                </div>
+                            </div>
+                            <div class="report-card">
+                                <div class="report-card-icon">📈</div>
+                                <div class="report-card-title">Monthly Activity</div>
+                                <div class="report-card-description">
+                                    Activity trends, sample collection rates, and experiment throughput
+                                </div>
+                                <div class="report-card-actions">
+                                    <button class="btn" data-report-type="monthly-pdf">PDF</button>
+                                    <button class="btn" data-report-type="monthly-csv">CSV</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="report-preview-section">
+                            <div class="section-head">
+                                <div class="section-title">Report Preview</div>
+                                <div class="section-actions">
+                                    <button class="btn" id="preview-report">Preview</button>
+                                    <button class="btn btn-primary" id="generate-report">Generate Report</button>
+                                </div>
+                            </div>
+                            <div class="report-preview-container">
+                                <div id="report-preview-content">
+                                    <div style="color: var(--color-text-tertiary); text-align: center; padding: var(--spacing-xl);">
+                                        Select a report type to preview
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Protocols Panel -->
+                <div class="panel" id="panel-protocols">
+                    <div class="section">
+                        <div class="section-head">
+                            <div class="section-title">Protocol Library</div>
+                        </div>
+                        <div class="table-container">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Name</th>
+                                        <th>Category</th>
+                                        <th>Version</th>
+                                        <th>Last Updated</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="protocols-tbody">
+                                    <!-- Static protocol data -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Backdrop -->
+    <div class="modal-backdrop" id="modal-backdrop">
+        <div class="modal">
+            <div class="modal-title" id="modal-title">Add Sample</div>
+            <div id="modal-body"></div>
+            <div class="modal-actions">
+                <button class="btn" id="modal-cancel">Cancel</button>
+                <button class="btn btn-primary" id="modal-save">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Barcode Modal -->
+    <div class="modal-backdrop" id="barcode-modal-backdrop">
+        <div class="modal" style="width: 600px;">
+            <div class="modal-title" id="barcode-modal-title">Generate Barcode/Label</div>
+            <div id="barcode-modal-body">
+                <!-- Will be populated by JavaScript -->
+            </div>
+            <div class="modal-actions">
+                <button class="btn" id="barcode-modal-cancel">Cancel</button>
+                <button class="btn" id="barcode-modal-print" style="display: none;">Print Label</button>
+                <button class="btn btn-primary" id="barcode-modal-generate">Generate</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Barcode Confirm Modal -->
+    <div class="modal-backdrop" id="barcode-confirm-modal-backdrop">
+        <div class="modal" style="width: 500px;">
+            <div class="modal-title">Regenerate Barcode?</div>
+            <div id="barcode-confirm-body" style="padding: var(--spacing-md); color: var(--color-text-secondary);">
+                <!-- Will be populated by JavaScript -->
+            </div>
+            <div class="modal-actions">
+                <button class="btn" id="barcode-confirm-cancel">Cancel</button>
+                <button class="btn btn-primary" id="barcode-confirm-yes">Yes, Regenerate</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Context Menu (right-click on sample rows) -->
+    <div class="ctx-menu" id="ctx-menu">
+        <div class="ctx-item" data-id="ctx-copy-id">⎘ Copy sample ID</div>
+        <hr class="ctx-divider" />
+        <div class="ctx-item" data-id="ctx-add-isolate">＋ Add isolate from this sample</div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast"></div>
+
+    <script src="assets/app.js"></script>
+    <script src="assets/enhancements.js"></script>
+</body>
+</html>

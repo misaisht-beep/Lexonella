@@ -1,0 +1,183 @@
+/* Lexonella - Print Styles
+   Optimized for label printing and report export */
+
+@media print {
+    /* Hide all UI elements */
+    .sidebar,
+    .topbar,
+    .search-input,
+    .btn,
+    .nav,
+    .modal-backdrop,
+    .ctx-menu,
+    .toast,
+    #add-btn,
+    #search-box,
+    #stats-row,
+    .section-head {
+        display: none !important;
+    }
+    
+    /* Reset page for printing */
+    body {
+        background: white !important;
+        color: black !important;
+        font-family: Arial, sans-serif !important;
+        margin: 0;
+        padding: 0;
+    }
+    
+    .app {
+        display: block !important;
+        height: auto !important;
+    }
+    
+    .main {
+        overflow: visible !important;
+        height: auto !important;
+    }
+    
+    .content {
+        padding: 0 !important;
+        overflow: visible !important;
+    }
+    
+    /* Table styling for reports */
+    .table-container {
+        overflow: visible !important;
+        width: 100% !important;
+    }
+    
+    table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        font-size: 10pt !important;
+        min-width: auto !important;
+    }
+    
+    th {
+        background: #f0f0f0 !important;
+        color: black !important;
+        border: 1px solid #ccc !important;
+        padding: 4px !important;
+        font-size: 9pt !important;
+    }
+    
+    td {
+        border: 1px solid #ccc !important;
+        padding: 4px !important;
+        color: black !important;
+    }
+    
+    /* Label printing styles */
+    .label-sheet {
+        display: grid !important;
+        grid-template-columns: repeat(2, 50.8mm) !important;
+        grid-template-rows: repeat(10, 25.4mm) !important;
+        gap: 0 !important;
+        width: 101.6mm !important;
+        height: 254mm !important;
+        page-break-inside: avoid !important;
+    }
+    
+    .label {
+        width: 50.8mm !important;
+        height: 25.4mm !important;
+        border: 1px dotted #ccc !important;
+        padding: 2mm !important;
+        box-sizing: border-box !important;
+        font-size: 8pt !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+    }
+    
+    .label-header {
+        text-align: center !important;
+        font-weight: bold !important;
+        margin-bottom: 1mm !important;
+    }
+    
+    .label-content {
+        flex: 1 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: center !important;
+        align-items: center !important;
+    }
+    
+    .label-barcode {
+        margin-top: 1mm !important;
+        text-align: center !important;
+    }
+    
+    .label-footer {
+        text-align: center !important;
+        font-size: 7pt !important;
+        color: #666 !important;
+        margin-top: 1mm !important;
+    }
+    
+    /* Hide panels except active one */
+    .panel {
+        display: none !important;
+    }
+    
+    .panel.active {
+        display: block !important;
+    }
+    
+    /* Force page breaks between reports */
+    .section {
+        page-break-inside: avoid !important;
+        margin-bottom: 10mm !important;
+    }
+    
+    /* Remove all shadows and colors */
+    .stat-card,
+    .badge,
+    .id-cell {
+        background: white !important;
+        color: black !important;
+        border: 1px solid #ccc !important;
+        box-shadow: none !important;
+    }
+    
+    /* Ensure links are visible */
+    a {
+        color: black !important;
+        text-decoration: underline !important;
+    }
+    
+    /* Hide badges colors, show text only */
+    .badge-active,
+    .badge-quarantine,
+    .badge-archived,
+    .badge-progress,
+    .badge-done,
+    .badge-pending,
+    .badge-registered,
+    .badge-bsl1,
+    .badge-bsl2,
+    .badge-bsl3,
+    .badge-bsl4 {
+        background: white !important;
+        color: black !important;
+        border: 1px solid #ccc !important;
+        padding: 1px 4px !important;
+    }
+    
+    /* Print headers */
+    @page {
+        margin: 10mm;
+    }
+    
+    @page :first {
+        margin-top: 20mm;
+    }
+    
+    /* Avoid breaking inside important elements */
+    tr, td, th {
+        page-break-inside: avoid !important;
+    }
+}

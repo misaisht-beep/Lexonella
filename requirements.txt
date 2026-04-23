@@ -1,0 +1,6 @@
+fastapi>=0.111,<1
+uvicorn[standard]>=0.30,<1
+asyncpg>=0.29,<1
+minio>=7.2,<8
+pydantic-settings>=2.2,<3
+python-multipart>=0.0.9,<1
